@@ -1,0 +1,11 @@
+{
+  "name": "simplehabits-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "import": "node scripts/import_to_supabase.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  }
+}

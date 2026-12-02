@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="amoled">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>simplehabits</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">simplehabits<span class="cursor">_</span></div>
+    <div class="topbar-actions">
+      <button type="button" id="langToggle" class="ghost" title="English / Español">EN</button>
+      <button type="button" id="themeToggle" class="ghost" data-i18n-title="sh.themeTitle">amoled</button>
+      <button type="button" id="logoutBtn" class="ghost" hidden data-i18n="sh.logout">sign out</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="authView" class="panel auth-panel">
+      <p class="eyebrow" data-i18n="sh.access">access</p>
+      <h1 class="title" data-i18n="sh.title">habit tracker</h1>
+      <p class="muted" data-i18n="sh.subtitle">One account, your data. No frills.</p>
+      <form id="authForm" class="stack">
+        <label class="field">
+          <span data-i18n="sh.email">email</span>
+          <input id="email" type="email" autocomplete="email" required>
+        </label>
+        <label class="field">
+          <span data-i18n="sh.password">password</span>
+          <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+        </label>
+        <div class="row">
+          <button type="submit" id="loginBtn" class="primary" data-i18n="sh.signin">sign in</button>
+          <button type="button" id="signupBtn" class="ghost" data-i18n="sh.signup">create account</button>
+        </div>
+      </form>
+      <p id="authMsg" class="status" role="status"></p>
+    </section>
+
+    <section id="appView" hidden>
+      <div class="toolbar">
+        <div>
+          <p class="eyebrow" data-i18n="sh.panel">panel</p>
+          <h1 class="title" data-i18n="sh.habits">habits</h1>
+        </div>
+        <form id="habitForm" class="habit-form">
+          <input id="habitName" type="text" maxlength="120" required data-i18n-placeholder="sh.newHabit">
+          <input id="habitColor" type="color" value="#9ece6a" aria-label="color">
+          <button type="submit" class="primary" data-i18n="sh.add">add</button>
+        </form>
+      </div>
+      <p id="appMsg" class="status" role="status"></p>
+      <div id="habits" class="habits"></div>
+      <p class="legend muted">
+        <span class="swatch" data-v="0"></span> <span data-i18n="sh.legend0">no entry</span>
+        <span class="swatch" data-v="1"></span> <span data-i18n="sh.legend1">low</span>
+        <span class="swatch" data-v="2"></span> <span data-i18n="sh.legend2">medium</span>
+        <span class="swatch" data-v="3"></span> <span data-i18n="sh.legend3">high</span>
+        <span class="swatch" data-v="4"></span> <span data-i18n="sh.legend4">full</span>
+      </p>
+    </section>
+  </main>
+
+  <template id="habitTemplate">
+    <article class="habit">
+      <header class="habit-head">
+        <span class="habit-dot" aria-hidden="true"></span>
+        <h2 class="habit-name"></h2>
+        <button type="button" class="ghost danger habit-delete" data-i18n="sh.delete">delete</button>
+      </header>
+      <div class="year-grid" role="grid"></div>
+    </article>
+  </template>
+
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

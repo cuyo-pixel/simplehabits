@@ -1,0 +1,100 @@
+const DICT = {
+  en: {
+    "sh.logout": "sign out",
+    "sh.access": "access",
+    "sh.title": "habit tracker",
+    "sh.subtitle": "One account, your data. No frills.",
+    "sh.email": "email",
+    "sh.password": "password",
+    "sh.signin": "sign in",
+    "sh.signup": "create account",
+    "sh.panel": "panel",
+    "sh.habits": "habits",
+    "sh.newHabit": "new habit",
+    "sh.add": "add",
+    "sh.delete": "delete",
+    "sh.deleteTitle": "Delete habit",
+    "sh.gridLabel": "Yearly log",
+    "sh.themeTitle": "Change theme",
+    "sh.legend0": "no entry",
+    "sh.legend1": "low",
+    "sh.legend2": "medium",
+    "sh.legend3": "high",
+    "sh.legend4": "full",
+    "sh.loading": "loading...",
+    "sh.count": "{n} habits · {e} entries in {year}",
+    "sh.countOne": "1 habit · {e} entries in {year}",
+    "sh.signingIn": "signing in...",
+    "sh.creating": "creating account...",
+    "sh.created": "account created. check your email if confirmation is enabled.",
+    "sh.configMissing": "config.js has no Supabase credentials.",
+    "sh.confirmDelete": "Delete \"{name}\" and all its entries?",
+    "sh.noEntry": "no entry",
+    "sh.level": "level {v}"
+  },
+  es: {
+    "sh.logout": "salir",
+    "sh.access": "acceso",
+    "sh.title": "registro de hábitos",
+    "sh.subtitle": "Una cuenta, tus datos. Sin adornos.",
+    "sh.email": "email",
+    "sh.password": "contraseña",
+    "sh.signin": "entrar",
+    "sh.signup": "crear cuenta",
+    "sh.panel": "panel",
+    "sh.habits": "hábitos",
+    "sh.newHabit": "nuevo hábito",
+    "sh.add": "añadir",
+    "sh.delete": "eliminar",
+    "sh.deleteTitle": "Eliminar hábito",
+    "sh.gridLabel": "Registro anual",
+    "sh.themeTitle": "Cambiar tema",
+    "sh.legend0": "sin registro",
+    "sh.legend1": "bajo",
+    "sh.legend2": "medio",
+    "sh.legend3": "alto",
+    "sh.legend4": "pleno",
+    "sh.loading": "cargando...",
+    "sh.count": "{n} hábitos · {e} registros en {year}",
+    "sh.countOne": "1 hábito · {e} registros en {year}",
+    "sh.signingIn": "entrando...",
+    "sh.creating": "creando cuenta...",
+    "sh.created": "cuenta creada. revisa el correo si la confirmación está activa.",
+    "sh.configMissing": "config.js sin credenciales de Supabase.",
+    "sh.confirmDelete": "¿Eliminar \"{name}\" y todos sus registros?",
+    "sh.noEntry": "sin registro",
+    "sh.level": "nivel {v}"
+  }
+};
+
+export function detectLang() {
+  const saved = localStorage.getItem("lang");
+  if (saved === "en" || saved === "es") return saved;
+  return (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en";
+}
+
+export function t(lang, key, vars = {}) {
+  let value = DICT[lang]?.[key] ?? DICT.en[key] ?? key;
+  for (const [name, replacement] of Object.entries(vars)) {
+    value = value.replaceAll(`{${name}}`, String(replacement));
+  }
+  return value;
+}
+
+export function applyTranslations(lang) {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    el.textContent = t(lang, el.dataset.i18n);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-placeholder]")) {
+    el.placeholder = t(lang, el.dataset.i18nPlaceholder);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-title]")) {
+    el.title = t(lang, el.dataset.i18nTitle);
+  }
+}
+
+export function setLang(lang) {
+  localStorage.setItem("lang", lang);
+  applyTranslations(lang);
+}
