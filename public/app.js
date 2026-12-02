@@ -9,7 +9,6 @@ const appView = document.querySelector("#appView");
 const authForm = document.querySelector("#authForm");
 const emailInput = document.querySelector("#email");
 const passwordInput = document.querySelector("#password");
-const signupBtn = document.querySelector("#signupBtn");
 const logoutBtn = document.querySelector("#logoutBtn");
 const authMsg = document.querySelector("#authMsg");
 const appMsg = document.querySelector("#appMsg");
@@ -105,24 +104,19 @@ function renderSession(nextSession) {
   }
 }
 
+function loginEmail(value) {
+  const raw = value.trim();
+  return raw.includes("@") ? raw : `${raw.toLowerCase()}@simplehabits.local`;
+}
+
 async function signIn() {
   showStatus(authMsg, t(lang, "sh.signingIn"));
   const { error } = await supabase.auth.signInWithPassword({
-    email: emailInput.value.trim(),
+    email: loginEmail(emailInput.value),
     password: passwordInput.value,
   });
   if (error) reportAuthError(error);
   else showStatus(authMsg, "");
-}
-
-async function signUp() {
-  showStatus(authMsg, t(lang, "sh.creating"));
-  const { error } = await supabase.auth.signUp({
-    email: emailInput.value.trim(),
-    password: passwordInput.value,
-  });
-  if (error) reportAuthError(error);
-  else showStatus(authMsg, t(lang, "sh.created"));
 }
 
 async function fetchEntries(userId) {
@@ -301,8 +295,6 @@ authForm.addEventListener("submit", (event) => {
   event.preventDefault();
   signIn();
 });
-
-signupBtn.addEventListener("click", signUp);
 
 logoutBtn.addEventListener("click", async () => {
   await supabase.auth.signOut();

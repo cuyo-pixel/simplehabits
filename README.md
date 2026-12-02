@@ -4,7 +4,7 @@ Static habit tracker. Supabase handles auth and Postgres; there is no backend.
 
 ## How to use
 
-1. Open the site and create an account, or sign in.
+1. Open the site and sign in with the account created in Supabase.
 2. Add a habit with a name and a color.
 3. Click a day cell to cycle through `1 → 2 → 3 → 4 → clear`. Each click saves immediately.
 4. Use `AMOLED` / `paper` for the theme and `EN` / `ES` for the language.
@@ -18,7 +18,9 @@ The grid shows the current year. Values are stored per day and per habit.
 2. Open the SQL editor and run `supabase/schema.sql`.
 3. In Authentication → Providers → Email, enable Email. For private use, disable email confirmation.
 4. In Project Settings → API, copy the Project URL and the `anon` public key into `public/config.js`.
-5. Sign up in the app.
+5. In Authentication → Users, add the user. The login accepts a username; without `@`, the app maps it to `<username>@simplehabits.local`. Create the Supabase user with that email.
+
+The app has no public sign-up. Disable “Allow new users to sign up” in Authentication → Sign In / Providers if the project is public.
 
 Never put the `service_role` key in `public/config.js` or anywhere in the repository.
 
@@ -57,7 +59,7 @@ Seguimiento de hábitos estático. Supabase aporta autenticación y Postgres; no
 
 ### Cómo se usa
 
-1. Abre la web y crea una cuenta, o inicia sesión.
+1. Abre la web e inicia sesión con la cuenta creada en Supabase.
 2. Añade un hábito con nombre y color.
 3. Pulsa una celda del día para recorrer `1 → 2 → 3 → 4 → borrar`. Cada clic se guarda al momento.
 4. Usa `AMOLED` / `paper` para el tema y `EN` / `ES` para el idioma.
@@ -71,7 +73,9 @@ La rejilla muestra el año actual. Los valores se guardan por día y por hábito
 2. Abre el editor SQL y ejecuta `supabase/schema.sql`.
 3. En Authentication → Providers → Email, activa Email. Para uso privado, desactiva la confirmación por correo.
 4. En Project Settings → API, copia la Project URL y la `anon` public key en `public/config.js`.
-5. Regístrate en la app.
+5. En Authentication → Users, añade el usuario. El acceso acepta un usuario; sin `@`, la app lo convierte en `<usuario>@simplehabits.local`. Crea el usuario de Supabase con ese correo.
+
+La app no tiene registro público. Desactiva “Allow new users to sign up” en Authentication → Sign In / Providers si el proyecto es público.
 
 Nunca pongas la clave `service_role` en `public/config.js` ni en el repositorio.
 

@@ -26,18 +26,18 @@
       <p class="muted" data-i18n="sh.subtitle">One account, your data. No frills.</p>
       <form id="authForm" class="stack">
         <label class="field">
-          <span data-i18n="sh.email">email</span>
-          <input id="email" type="email" autocomplete="email" required>
+          <span data-i18n="sh.user">user</span>
+          <input id="email" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
         </label>
         <label class="field">
           <span data-i18n="sh.password">password</span>
-          <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+          <input id="password" type="password" autocomplete="current-password" required>
         </label>
         <div class="row">
           <button type="submit" id="loginBtn" class="primary" data-i18n="sh.signin">sign in</button>
-          <button type="button" id="signupBtn" class="ghost" data-i18n="sh.signup">create account</button>
         </div>
       </form>
+      <p class="muted" data-i18n="sh.adminAccount">Accounts are created by the administrator.</p>
       <p id="authMsg" class="status" role="status"></p>
     </section>
 
