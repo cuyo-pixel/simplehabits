@@ -120,3 +120,5 @@ revoke all on sequence public.habits_id_seq from anon;
 grant usage, select on sequence public.habits_id_seq to authenticated;
 grant select, insert, update, delete on public.habits to authenticated;
 grant select, insert, update, delete on public.entries to authenticated;
+grant all on public.habits, public.entries to service_role;
+grant usage, select on sequence public.habits_id_seq to service_role;
