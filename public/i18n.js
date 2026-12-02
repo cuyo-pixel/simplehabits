@@ -30,7 +30,12 @@ const DICT = {
     "sh.configMissing": "config.js has no Supabase credentials.",
     "sh.confirmDelete": "Delete \"{name}\" and all its entries?",
     "sh.noEntry": "no entry",
-    "sh.level": "level {v}"
+    "sh.level": "level {v}",
+    "sh.dbError": "could not reach the database",
+    "sh.authError": "could not sign in",
+    "sh.invalidCredentials": "wrong email or password",
+    "sh.userExists": "that account already exists",
+    "sh.emailNotConfirmed": "confirm your email first"
   },
   es: {
     "sh.logout": "salir",
@@ -63,7 +68,12 @@ const DICT = {
     "sh.configMissing": "config.js sin credenciales de Supabase.",
     "sh.confirmDelete": "¿Eliminar \"{name}\" y todos sus registros?",
     "sh.noEntry": "sin registro",
-    "sh.level": "nivel {v}"
+    "sh.level": "nivel {v}",
+    "sh.dbError": "no se pudo conectar con la base de datos",
+    "sh.authError": "no se pudo iniciar sesión",
+    "sh.invalidCredentials": "email o contraseña incorrectos",
+    "sh.userExists": "esa cuenta ya existe",
+    "sh.emailNotConfirmed": "confirma tu correo primero"
   }
 };
 
@@ -96,5 +106,4 @@ export function applyTranslations(lang) {
 
 export function setLang(lang) {
   localStorage.setItem("lang", lang);
-  applyTranslations(lang);
 }

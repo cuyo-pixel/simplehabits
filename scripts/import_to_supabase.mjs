@@ -10,44 +10,64 @@ if (!url || !serviceKey || !email) {
   process.exit(1);
 }
 
+const host = new URL(url).hostname;
+if (!host.endsWith(".supabase.co") && process.env.ALLOW_CUSTOM_URL !== "1") {
+  console.error(`Refusing ${host}. Set ALLOW_CUSTOM_URL=1 for a self-hosted instance.`);
+  process.exit(1);
+}
+
+console.log(`Target: ${host}`);
+
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 const payload = JSON.parse(readFileSync(new URL("../data/export.json", import.meta.url)));
 
-const { data: list, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-if (listError) throw listError;
+async function findUser(address) {
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const user = data.users.find((item) => item.email?.toLowerCase() === address.toLowerCase());
+    if (user) return user;
+    if (data.users.length < 1000) return null;
+  }
+}
 
-const user = list.users.find((item) => item.email?.toLowerCase() === email.toLowerCase());
+function iso(value) {
+  if (!value) return undefined;
+  const text = String(value);
+  return new Date(text.includes("T") ? text : `${text.replace(" ", "T")}Z`).toISOString();
+}
+
+const user = await findUser(email);
 if (!user) {
   console.error(`No user found for ${email}. Sign up in the app first.`);
   process.exit(1);
 }
 
-const idMap = new Map();
+const habitRows = payload.habits.map((habit) => ({
+  user_id: user.id,
+  source_id: String(habit.id),
+  name: habit.name,
+  color: /^#[0-9a-f]{6}$/i.test(habit.color) ? habit.color : "#f5c518",
+  created_at: iso(habit.created_at),
+}));
 
-for (const habit of payload.habits) {
-  const { data, error } = await admin
-    .from("habits")
-    .insert({
-      user_id: user.id,
-      name: habit.name,
-      color: habit.color,
-      created_at: habit.created_at,
-    })
-    .select("id")
-    .single();
+const { data: savedHabits, error: habitError } = await admin
+  .from("habits")
+  .upsert(habitRows, { onConflict: "user_id,source_id" })
+  .select("id,source_id");
 
-  if (error) throw error;
-  idMap.set(habit.id, data.id);
-}
+if (habitError) throw habitError;
+
+const idMap = new Map(savedHabits.map((habit) => [Number(habit.source_id), habit.id]));
 
 const rows = payload.entries
-  .filter((entry) => idMap.has(entry.habit_id))
+  .filter((entry) => idMap.has(entry.habit_id) && entry.value >= 1 && entry.value <= 4)
   .map((entry) => ({
     user_id: user.id,
     habit_id: idMap.get(entry.habit_id),
     date: entry.date,
     value: entry.value,
-    updated_at: entry.updated_at,
+    updated_at: iso(entry.updated_at),
   }));
 
 for (let i = 0; i < rows.length; i += 500) {

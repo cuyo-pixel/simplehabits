@@ -21,16 +21,17 @@ const habitTemplate = document.querySelector("#habitTemplate");
 const themeToggle = document.querySelector("#themeToggle");
 const langToggle = document.querySelector("#langToggle");
 
-const YEAR = new Date().getFullYear();
-const YEAR_START = `${YEAR}-01-01`;
-const YEAR_END = `${YEAR}-12-31`;
-
-let session = null;
-let habits = [];
-let entries = new Map();
-let lang = detectLang();
+const DEFAULT_COLOR = "#f5c518";
+const PAGE_SIZE = 1000;
 const CONFIG_MISSING =
   SUPABASE_URL.includes("YOUR-PROJECT") || SUPABASE_ANON_KEY.includes("YOUR-ANON");
+
+let session = null;
+let loadedUserId = null;
+let habits = [];
+let entries = new Map();
+let year = new Date().getFullYear();
+let lang = detectLang();
 let configWarningShown = false;
 
 function showStatus(el, message, error = false) {
@@ -47,6 +48,25 @@ function isoDate(date) {
 
 function entryKey(habitId, date) {
   return `${habitId}|${date}`;
+}
+
+function validColor(value) {
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULT_COLOR;
+}
+
+function reportDbError(error) {
+  console.error(error);
+  showStatus(appMsg, t(lang, "sh.dbError"), true);
+}
+
+function reportAuthError(error) {
+  console.error(error);
+  const message = String(error?.message || "");
+  let key = "sh.authError";
+  if (/invalid login credentials/i.test(message)) key = "sh.invalidCredentials";
+  else if (/already registered|already exists/i.test(message)) key = "sh.userExists";
+  else if (/email not confirmed/i.test(message)) key = "sh.emailNotConfirmed";
+  showStatus(authMsg, t(lang, key), true);
 }
 
 function syncLanguage() {
@@ -68,12 +88,20 @@ function renderSession(nextSession) {
   authView.hidden = authenticated;
   appView.hidden = !authenticated;
   logoutBtn.hidden = !authenticated;
-  if (authenticated) {
-    loadHabits();
-  } else {
+
+  if (!authenticated) {
+    loadedUserId = null;
     habits = [];
     entries = new Map();
     habitsEl.replaceChildren();
+    showStatus(appMsg, "");
+    return;
+  }
+
+  const userId = session.user.id;
+  if (userId !== loadedUserId) {
+    loadedUserId = userId;
+    loadHabits();
   }
 }
 
@@ -83,7 +111,7 @@ async function signIn() {
     email: emailInput.value.trim(),
     password: passwordInput.value,
   });
-  if (error) showStatus(authMsg, error.message, true);
+  if (error) reportAuthError(error);
   else showStatus(authMsg, "");
 }
 
@@ -93,36 +121,59 @@ async function signUp() {
     email: emailInput.value.trim(),
     password: passwordInput.value,
   });
-  if (error) showStatus(authMsg, error.message, true);
+  if (error) reportAuthError(error);
   else showStatus(authMsg, t(lang, "sh.created"));
 }
 
+async function fetchEntries(userId) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("entries")
+      .select("habit_id,date,value")
+      .eq("user_id", userId)
+      .gte("date", `${year}-01-01`)
+      .lte("date", `${year}-12-31`)
+      .order("date", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 async function loadHabits() {
+  if (!session) return;
+  const userId = session.user.id;
+  year = new Date().getFullYear();
   showStatus(appMsg, t(lang, "sh.loading"));
+
   const { data: habitRows, error: habitError } = await supabase
     .from("habits")
     .select("id,name,color,created_at")
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
+  if (session?.user?.id !== userId) return;
   if (habitError) {
-    showStatus(appMsg, habitError.message, true);
+    reportDbError(habitError);
     return;
   }
 
-  const { data: entryRows, error: entryError } = await supabase
-    .from("entries")
-    .select("habit_id,date,value")
-    .gte("date", YEAR_START)
-    .lte("date", YEAR_END);
-
-  if (entryError) {
-    showStatus(appMsg, entryError.message, true);
+  let entryRows;
+  try {
+    entryRows = await fetchEntries(userId);
+  } catch (error) {
+    if (session?.user?.id === userId) reportDbError(error);
     return;
   }
+
+  if (session?.user?.id !== userId) return;
 
   habits = habitRows || [];
   entries = new Map();
-  for (const entry of entryRows || []) {
+  for (const entry of entryRows) {
     entries.set(entryKey(entry.habit_id, entry.date), Number(entry.value));
   }
 
@@ -130,8 +181,8 @@ async function loadHabits() {
   showStatus(
     appMsg,
     habits.length === 1
-      ? t(lang, "sh.countOne", { e: entries.size, year: YEAR })
-      : t(lang, "sh.count", { n: habits.length, e: entries.size, year: YEAR })
+      ? t(lang, "sh.countOne", { e: entries.size, year })
+      : t(lang, "sh.count", { n: habits.length, e: entries.size, year })
   );
 }
 
@@ -142,7 +193,7 @@ function renderHabits() {
     const node = habitTemplate.content.cloneNode(true);
     const article = node.querySelector(".habit");
     article.dataset.habitId = habit.id;
-    node.querySelector(".habit-dot").style.background = habit.color;
+    node.querySelector(".habit-dot").style.background = validColor(habit.color);
     node.querySelector(".habit-name").textContent = habit.name;
 
     const deleteBtn = node.querySelector(".habit-delete");
@@ -154,10 +205,15 @@ function renderHabits() {
     buildGrid(grid, habit);
 
     deleteBtn.addEventListener("click", async () => {
+      if (!session) return;
       if (!confirm(t(lang, "sh.confirmDelete", { name: habit.name }))) return;
-      const { error } = await supabase.from("habits").delete().eq("id", habit.id);
+      const { error } = await supabase
+        .from("habits")
+        .delete()
+        .eq("user_id", session.user.id)
+        .eq("id", habit.id);
       if (error) {
-        showStatus(appMsg, error.message, true);
+        reportDbError(error);
         return;
       }
       await loadHabits();
@@ -167,10 +223,16 @@ function renderHabits() {
   }
 }
 
+function updateCellTitle(cell, date, value) {
+  cell.title = value === 0
+    ? `${date} · ${t(lang, "sh.noEntry")}`
+    : `${date} · ${t(lang, "sh.level", { v: value })}`;
+}
+
 function buildGrid(grid, habit) {
   grid.replaceChildren();
 
-  const first = new Date(YEAR, 0, 1);
+  const first = new Date(year, 0, 1);
   const offset = (first.getDay() + 6) % 7;
   for (let i = 0; i < offset; i += 1) {
     const blank = document.createElement("span");
@@ -178,8 +240,8 @@ function buildGrid(grid, habit) {
     grid.appendChild(blank);
   }
 
-  const cursor = new Date(YEAR, 0, 1);
-  while (cursor.getFullYear() === YEAR) {
+  const cursor = new Date(year, 0, 1);
+  while (cursor.getFullYear() === year) {
     const date = isoDate(cursor);
     const value = entries.get(entryKey(habit.id, date)) || 0;
     const cell = document.createElement("button");
@@ -187,47 +249,51 @@ function buildGrid(grid, habit) {
     cell.className = "cell";
     cell.dataset.date = date;
     cell.dataset.v = String(value);
-    cell.title =
-      value === 0
-        ? `${date} · ${t(lang, "sh.noEntry")}`
-        : `${date} · ${t(lang, "sh.level", { v: value })}`;
-    cell.addEventListener("click", () => cycleEntry(habit.id, date, value, cell));
+    updateCellTitle(cell, date, value);
+    cell.addEventListener("click", () => cycleEntry(habit.id, date, cell));
     grid.appendChild(cell);
     cursor.setDate(cursor.getDate() + 1);
   }
 }
 
-async function cycleEntry(habitId, date, current, cell) {
+async function cycleEntry(habitId, date, cell) {
+  if (!session) return;
+  const userId = session.user.id;
+  const current = Number(cell.dataset.v) || 0;
   const next = (current + 1) % 5;
   cell.dataset.v = String(next);
+  cell.disabled = true;
 
-  if (next === 0) {
-    const { error } = await supabase
-      .from("entries")
-      .delete()
-      .eq("habit_id", habitId)
-      .eq("date", date);
-    if (error) {
-      cell.dataset.v = String(current);
-      showStatus(appMsg, error.message, true);
-      return;
+  try {
+    if (next === 0) {
+      const { error } = await supabase
+        .from("entries")
+        .delete()
+        .eq("user_id", userId)
+        .eq("habit_id", habitId)
+        .eq("date", date);
+      if (error) {
+        cell.dataset.v = String(current);
+        reportDbError(error);
+        return;
+      }
+      entries.delete(entryKey(habitId, date));
+    } else {
+      const { error } = await supabase.from("entries").upsert(
+        { user_id: userId, habit_id: habitId, date, value: next },
+        { onConflict: "user_id,habit_id,date" }
+      );
+      if (error) {
+        cell.dataset.v = String(current);
+        reportDbError(error);
+        return;
+      }
+      entries.set(entryKey(habitId, date), next);
     }
-    entries.delete(entryKey(habitId, date));
-    return;
+    updateCellTitle(cell, date, next);
+  } finally {
+    cell.disabled = false;
   }
-
-  const { error } = await supabase.from("entries").upsert(
-    { user_id: session.user.id, habit_id: habitId, date, value: next },
-    { onConflict: "user_id,habit_id,date" }
-  );
-
-  if (error) {
-    cell.dataset.v = String(current);
-    showStatus(appMsg, error.message, true);
-    return;
-  }
-
-  entries.set(entryKey(habitId, date), next);
 }
 
 authForm.addEventListener("submit", (event) => {
@@ -244,15 +310,17 @@ logoutBtn.addEventListener("click", async () => {
 
 habitForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!session) return;
   const name = habitName.value.trim();
   if (!name) return;
+
   const { error } = await supabase.from("habits").insert({
     user_id: session.user.id,
     name,
-    color: habitColor.value,
+    color: validColor(habitColor.value),
   });
   if (error) {
-    showStatus(appMsg, error.message, true);
+    reportDbError(error);
     return;
   }
   habitName.value = "";
@@ -260,14 +328,18 @@ habitForm.addEventListener("submit", async (event) => {
 });
 
 function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  themeToggle.textContent = theme === "amoled" ? "amoled" : "paper";
-  localStorage.setItem("simplehabits-theme", theme);
+  const next = theme === "paper" ? "paper" : "amoled";
+  document.documentElement.dataset.theme = next;
+  themeToggle.textContent = next;
+  localStorage.setItem("simplehabits-theme", next);
 }
 
 themeToggle.addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "amoled" ? "paper" : "amoled";
-  applyTheme(next);
+  applyTheme(document.documentElement.dataset.theme === "amoled" ? "paper" : "amoled");
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && session && new Date().getFullYear() !== year) loadHabits();
 });
 
 syncLanguage();
@@ -276,7 +348,9 @@ applyTheme(localStorage.getItem("simplehabits-theme") || "amoled");
 if (CONFIG_MISSING) {
   configWarningShown = true;
   showStatus(authMsg, t(lang, "sh.configMissing"), true);
+} else {
+  supabase.auth.onAuthStateChange((event, nextSession) => {
+    if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") return;
+    setTimeout(() => renderSession(nextSession), 0);
+  });
 }
-
-supabase.auth.getSession().then(({ data }) => renderSession(data.session));
-supabase.auth.onAuthStateChange((_event, nextSession) => renderSession(nextSession));
