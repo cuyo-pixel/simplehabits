@@ -227,28 +227,59 @@ function updateCellTitle(cell, date, value) {
 function buildGrid(grid, habit) {
   grid.replaceChildren();
 
-  const first = new Date(year, 0, 1);
-  const offset = (first.getDay() + 6) % 7;
-  for (let i = 0; i < offset; i += 1) {
-    const blank = document.createElement("span");
-    blank.className = "cell blank";
-    grid.appendChild(blank);
+  const months = document.createElement("div");
+  months.className = "months";
+  const narrow = new Intl.DateTimeFormat(lang, { month: "narrow" });
+  const long = new Intl.DateTimeFormat(lang, { month: "long" });
+
+  for (let month = 0; month < 12; month += 1) {
+    const first = new Date(year, month, 1);
+    const block = document.createElement("section");
+    block.className = "month";
+    block.dataset.month = String(month + 1);
+    block.setAttribute("aria-label", long.format(first));
+
+    const label = document.createElement("span");
+    label.className = "month-label";
+    label.textContent = narrow.format(first);
+    label.title = long.format(first);
+    label.setAttribute("aria-hidden", "true");
+    block.appendChild(label);
+
+    const days = document.createElement("div");
+    days.className = "month-days";
+    const offset = (first.getDay() + 6) % 7;
+    for (let i = 0; i < offset; i += 1) {
+      const blank = document.createElement("span");
+      blank.className = "cell blank";
+      days.appendChild(blank);
+    }
+
+    const total = new Date(year, month + 1, 0).getDate();
+    for (let day = 1; day <= total; day += 1) {
+      const date = isoDate(new Date(year, month, day));
+      const value = entries.get(entryKey(habit.id, date)) || 0;
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell";
+      cell.dataset.date = date;
+      cell.dataset.v = String(value);
+      updateCellTitle(cell, date, value);
+      cell.addEventListener("click", () => cycleEntry(habit.id, date, cell));
+      days.appendChild(cell);
+    }
+
+    for (let i = offset + total; i % 7 !== 0; i += 1) {
+      const blank = document.createElement("span");
+      blank.className = "cell blank";
+      days.appendChild(blank);
+    }
+
+    block.appendChild(days);
+    months.appendChild(block);
   }
 
-  const cursor = new Date(year, 0, 1);
-  while (cursor.getFullYear() === year) {
-    const date = isoDate(cursor);
-    const value = entries.get(entryKey(habit.id, date)) || 0;
-    const cell = document.createElement("button");
-    cell.type = "button";
-    cell.className = "cell";
-    cell.dataset.date = date;
-    cell.dataset.v = String(value);
-    updateCellTitle(cell, date, value);
-    cell.addEventListener("click", () => cycleEntry(habit.id, date, cell));
-    grid.appendChild(cell);
-    cursor.setDate(cursor.getDate() + 1);
-  }
+  grid.appendChild(months);
 }
 
 async function cycleEntry(habitId, date, cell) {
