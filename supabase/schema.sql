@@ -8,7 +8,7 @@ create table if not exists public.habits (
     name text not null check (char_length(name) between 1 and 120),
     color text not null default '#f5c518' check (color ~ '^#[0-9a-fA-F]{6}$'),
     created_at timestamptz not null default now(),
-    unique (id, user_id)
+    constraint habits_id_user_key unique (id, user_id)
 );
 
 create table if not exists public.entries (

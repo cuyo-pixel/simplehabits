@@ -135,6 +135,7 @@ async function fetchEntries(userId) {
       .gte("date", `${year}-01-01`)
       .lte("date", `${year}-12-31`)
       .order("date", { ascending: true })
+      .order("habit_id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...(data || []));
