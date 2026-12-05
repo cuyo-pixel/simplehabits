@@ -317,6 +317,20 @@ button.danger:hover { border-color: var(--danger); color: var(--danger); }
 .swatch[data-v="3"] { background: var(--v3); }
 .swatch[data-v="4"] { background: var(--v4); }
 
+.footer { display: flex; justify-content: center; padding: 8px 20px 44px; }
+
+.gh-link {
+  display: inline-flex;
+  padding: 7px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--muted);
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.gh-link:hover,
+.gh-link:focus-visible { color: var(--text); border-color: var(--line-strong); }
+
 @media (max-width: 760px) {
   .shell { padding: 20px 12px 60px; }
   .auth-panel { margin-top: 2vh; padding: 20px; }
