@@ -219,9 +219,11 @@ function renderHabits() {
 }
 
 function updateCellTitle(cell, date, value) {
-  cell.title = value === 0
+  const label = value === 0
     ? `${date} · ${t(lang, "sh.noEntry")}`
     : `${date} · ${t(lang, "sh.level", { v: value })}`;
+  cell.title = label;
+  cell.setAttribute("aria-label", label);
 }
 
 function buildGrid(grid, habit) {
@@ -264,6 +266,7 @@ function buildGrid(grid, habit) {
       cell.className = "cell";
       cell.dataset.date = date;
       cell.dataset.v = String(value);
+      cell.textContent = String(day);
       updateCellTitle(cell, date, value);
       cell.addEventListener("click", () => cycleEntry(habit.id, date, cell));
       days.appendChild(cell);
@@ -368,6 +371,12 @@ document.addEventListener("visibilitychange", () => {
 
 syncLanguage();
 applyTheme(localStorage.getItem("simplehabits-theme") || "amoled");
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
 
 if (CONFIG_MISSING) {
   configWarningShown = true;
