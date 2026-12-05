@@ -1,4 +1,4 @@
-const CACHE = "simplehabits-v1";
+const CACHE = "simplehabits-v2";
 const SHELL = [
   "/",
   "/index.html",

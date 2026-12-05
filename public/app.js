@@ -19,6 +19,7 @@ const habitsEl = document.querySelector("#habits");
 const habitTemplate = document.querySelector("#habitTemplate");
 const themeToggle = document.querySelector("#themeToggle");
 const langToggle = document.querySelector("#langToggle");
+const viewToggle = document.querySelector("#viewToggle");
 
 const DEFAULT_COLOR = "#f5c518";
 const PAGE_SIZE = 1000;
@@ -31,6 +32,8 @@ let habits = [];
 let entries = new Map();
 let year = new Date().getFullYear();
 let lang = detectLang();
+let view = localStorage.getItem("simplehabits-view") === "month" ? "month" : "year";
+let gridMonth = new Date().getMonth();
 let configWarningShown = false;
 
 function showStatus(el, message, error = false) {
@@ -71,6 +74,7 @@ function reportAuthError(error) {
 function syncLanguage() {
   applyTranslations(lang);
   langToggle.textContent = lang.toUpperCase();
+  viewToggle.textContent = t(lang, view === "month" ? "sh.viewMonth" : "sh.viewYear");
   if (configWarningShown && !session) showStatus(authMsg, t(lang, "sh.configMissing"), true);
   if (session) renderHabits();
 }
@@ -87,6 +91,7 @@ function renderSession(nextSession) {
   authView.hidden = authenticated;
   appView.hidden = !authenticated;
   logoutBtn.hidden = !authenticated;
+  viewToggle.hidden = !authenticated;
 
   if (!authenticated) {
     loadedUserId = null;
@@ -183,6 +188,7 @@ async function loadHabits() {
 
 function renderHabits() {
   habitsEl.replaceChildren();
+  gridMonth = new Date().getMonth();
 
   for (const habit of habits) {
     const node = habitTemplate.content.cloneNode(true);
@@ -196,7 +202,7 @@ function renderHabits() {
     deleteBtn.title = t(lang, "sh.deleteTitle");
 
     const grid = node.querySelector(".year-grid");
-    grid.setAttribute("aria-label", t(lang, "sh.gridLabel"));
+    grid.setAttribute("aria-label", t(lang, view === "month" ? "sh.gridLabelMonth" : "sh.gridLabel"));
     buildGrid(grid, habit);
 
     deleteBtn.addEventListener("click", async () => {
@@ -229,12 +235,16 @@ function updateCellTitle(cell, date, value) {
 function buildGrid(grid, habit) {
   grid.replaceChildren();
 
+  const single = view === "month";
   const months = document.createElement("div");
   months.className = "months";
+  grid.dataset.view = view;
   const narrow = new Intl.DateTimeFormat(lang, { month: "narrow" });
   const long = new Intl.DateTimeFormat(lang, { month: "long" });
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: "short" });
+  const indexes = single ? [gridMonth] : Array.from({ length: 12 }, (_, i) => i);
 
-  for (let month = 0; month < 12; month += 1) {
+  for (const month of indexes) {
     const first = new Date(year, month, 1);
     const block = document.createElement("section");
     block.className = "month";
@@ -243,10 +253,24 @@ function buildGrid(grid, habit) {
 
     const label = document.createElement("span");
     label.className = "month-label";
-    label.textContent = narrow.format(first);
+    label.textContent = single ? long.format(first) : narrow.format(first);
     label.title = long.format(first);
     label.setAttribute("aria-hidden", "true");
     block.appendChild(label);
+
+    if (single) {
+      const head = document.createElement("div");
+      head.className = "weekdays";
+      head.setAttribute("aria-hidden", "true");
+      const monday = new Date(first);
+      monday.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+      for (let i = 0; i < 7; i += 1) {
+        const span = document.createElement("span");
+        span.textContent = weekday.format(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+        head.appendChild(span);
+      }
+      block.appendChild(head);
+    }
 
     const days = document.createElement("div");
     days.className = "month-days";
@@ -365,12 +389,29 @@ themeToggle.addEventListener("click", () => {
   applyTheme(document.documentElement.dataset.theme === "amoled" ? "paper" : "amoled");
 });
 
+function applyView(next) {
+  view = next === "month" ? "month" : "year";
+  localStorage.setItem("simplehabits-view", view);
+  viewToggle.textContent = t(lang, view === "month" ? "sh.viewMonth" : "sh.viewYear");
+  viewToggle.setAttribute("aria-pressed", String(view === "month"));
+  if (session) renderHabits();
+}
+
+viewToggle.addEventListener("click", () => applyView(view === "month" ? "year" : "month"));
+
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && session && new Date().getFullYear() !== year) loadHabits();
+  if (document.hidden || !session) return;
+  const now = new Date();
+  if (now.getFullYear() !== year) {
+    loadHabits();
+    return;
+  }
+  if (view === "month" && now.getMonth() !== gridMonth) renderHabits();
 });
 
 syncLanguage();
 applyTheme(localStorage.getItem("simplehabits-theme") || "amoled");
+applyView(view);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

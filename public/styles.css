@@ -62,6 +62,7 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--line);
@@ -173,6 +174,8 @@ button.danger { color: var(--danger); }
 
 button.danger:hover { border-color: var(--danger); color: var(--danger); }
 
+#viewToggle[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+
 .status { min-height: 1.4em; margin: 12px 0 0; color: var(--muted); font-size: 12px; }
 .status.error { color: var(--danger); }
 
@@ -220,7 +223,7 @@ button.danger:hover { border-color: var(--danger); color: var(--danger); }
 
 .months {
   display: grid;
-  grid-template-columns: repeat(auto-fill, calc(var(--cell) * 7 + 21px));
+  grid-template-columns: repeat(auto-fit, calc(var(--cell) * 7 + 21px));
   justify-content: center;
   gap: 16px 22px;
 }
@@ -270,6 +273,28 @@ button.danger:hover { border-color: var(--danger); color: var(--danger); }
 .cell:hover { outline: 1px solid var(--muted); outline-offset: 1px; }
 .cell.blank { visibility: hidden; }
 
+.year-grid[data-view="month"] { --cell: 48px; }
+.year-grid[data-view="month"] .month {
+  padding-left: 0;
+  border-left: 0;
+}
+.year-grid[data-view="month"] .month-label {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, var(--cell));
+  gap: 3px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: calc(var(--cell) * 0.3);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
 .legend {
   display: flex;
   align-items: center;
@@ -303,4 +328,8 @@ button.danger:hover { border-color: var(--danger); color: var(--danger); }
 
 @media (max-width: 620px) {
   :root { --cell: 34px; }
+  .year-grid[data-view="month"] { --cell: 44px; }
+  .topbar { padding: 12px; gap: 10px; }
+  .topbar-actions { gap: 6px; }
+  .topbar-actions button { padding: 7px 10px; }
 }
